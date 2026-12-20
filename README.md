@@ -209,6 +209,129 @@ func TestWelcomeEmail(t *testing.T) {
 }
 ```
 
+
+#### More Examples
+#### Using variables in email view files
+```go
+// Simulates a User record fetched from your database
+type User struct {
+    ID        int
+    FirstName string
+    LastName  string
+    Email     string
+    IsPremium bool
+}
+
+// Simulates an Invoice record
+type Invoice struct {
+    Number    string
+    Total     string
+    DueDate   string
+    LineItems []string
+}
+```
+
+#### 2. Pass the Data into the Mailable
+###### In your Build() method, create a wrapper struct (or map) that holds all the data the email needs, and pass it to .View().
+
+```go
+type InvoiceEmail struct {
+    mailer.BaseMailable
+    User    User
+    Invoice Invoice
+}
+
+func (e *InvoiceEmail) Build() *mailer.Message {
+    // Read your HTML template
+    tplBytes, _ := emailTemplates.ReadFile("views/emails/invoice.html")
+
+    // Pass the structs directly! 
+    // Go's template engine will automatically expose their public fields.
+    e.Subject(fmt.Sprintf("Invoice %s for %s", e.Invoice.Number, e.User.FirstName)).
+        View(string(tplBytes), map[string]any{
+            "User":    e.User,
+            "Invoice": e.Invoice,
+            "Year":    time.Now().Year(),
+        })
+
+    return e.Message()
+}
+```
+
+#### 3. Use the Data in your HTML Template (views/emails/invoice.html)
+###### Inside your HTML, you can access the struct fields using {{.ObjectName.FieldName}}. You can even use if/else logic and loops directly in the HTML
+```go
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; color: #333;">
+    
+    <!-- 1. Basic Variable Injection -->
+    <h1>Hello, {{.User.FirstName}} {{.User.LastName}}!</h1>
+    <p>Thank you for being a 
+        <!-- 2. Conditional Logic (If/Else) -->
+        {{if .User.IsPremium}}
+            <strong style="color: gold;">Premium</strong>
+        {{else}}
+            Standard
+        {{end}}
+        member.
+    </p>
+
+    <hr>
+
+    <!-- 3. Nested Object Access -->
+    <h2>Invoice #{{.Invoice.Number}}</h2>
+    <p><strong>Total Due:</strong> {{.Invoice.Total}}</p>
+    <p><strong>Due Date:</strong> {{.Invoice.DueDate}}</p>
+
+    <h3>Line Items:</h3>
+    <ul>
+        <!-- 4. Looping over Arrays/Slices -->
+        {{range .Invoice.LineItems}}
+            <li>{{.}}</li>
+        {{else}}
+            <li>No items found.</li>
+        {{end}}
+    </ul>
+
+    <footer>
+        <p>&copy; {{.Year}} MyApp Inc.</p>
+    </footer>
+</body>
+</html>
+```
+
+##### 4. How to call it in your Application
+
+```go
+func main() {
+    // 1. Fetch data from your Database / API
+    dbUser := User{
+        ID:        42,
+        FirstName: "Benedict",
+        LastName:  "Mwanga",
+        Email:     "benedict@example.com",
+        IsPremium: true,
+    }
+
+    dbInvoice := Invoice{
+        Number:    "INV-2026-001",
+        Total:     "$499.00",
+        DueDate:   "Jan 15, 2026",
+        LineItems: []string{"Pro Plan Subscription", "Priority Support Add-on"},
+    }
+
+    // 2. Build and Send
+    email := &InvoiceEmail{
+        User:    dbUser,
+        Invoice: dbInvoice,
+    }
+
+    err := mail.To(dbUser.Email, dbUser.FirstName).Send(context.Background(), email)
+}
+```
+
+
 ## 📄 License
 
 MIT License. Feel free to use, modify, and distribute in your personal and commercial projects.
