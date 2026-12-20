@@ -18,7 +18,7 @@ Instead of wrestling with complex SMTP configurations and boilerplate code, `mai
 Requires **Go 1.21** or higher.
 
 ```bash
-go get github.com/yourusername/mailer
+go get github.com/mwangaben/mailer
 go get github.com/joho/godotenv # For .env file support
 ```
 
@@ -32,7 +32,7 @@ package emails
 
 import (
 	"time"
-	"github.com/yourusername/mailer"
+	"github.com/mwangaben/mailer"
 )
 
 type WelcomeEmail struct {
@@ -71,7 +71,7 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
-	"github.com/yourusername/mailer"
+	"github.com/mwangaben/mailer"
 	"yourproject/emails"
 )
 
